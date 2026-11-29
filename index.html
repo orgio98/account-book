@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>스마트 카드 가계부</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #191f28;
+      --sub: #6b7684;
+      --border: #e5e8eb;
+      --primary: #3182f6;
+      --kb: #ffbc00;
+      --kb-text: #5c4300;
+      --ss: #1428a0;
+      --danger: #f04452;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: calc(88px + env(safe-area-inset-bottom));
+    }
+    header {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(244, 246, 249, 0.9);
+      backdrop-filter: blur(12px);
+      padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+    .month-nav { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 18px; }
+    .icon-btn {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 6px 10px; font-size: 15px; cursor: pointer; color: var(--text);
+    }
+    .container { max-width: 640px; margin: 0 auto; padding: 14px 16px; }
+    .summary-card {
+      background: var(--card); border-radius: var(--radius); padding: 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.03); margin-bottom: 14px;
+    }
+    .summary-label { font-size: 13px; color: var(--sub); margin-bottom: 4px; }
+    .summary-total { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
+    .card-splits {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border);
+    }
+    .split-box { background: var(--bg); padding: 10px; border-radius: 12px; }
+    .split-name { font-size: 12px; color: var(--sub); margin-bottom: 4px; }
+    .split-val { font-size: 14px; font-weight: 700; }
+
+    .cat-section {
+      background: var(--card); border-radius: var(--radius); padding: 16px;
+      margin-bottom: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+    }
+    .cat-header {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .cat-list { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .cat-row { font-size: 13px; }
+    .cat-row-top { display: flex; justify-content: space-between; margin-bottom: 4px; }
+    .bar-bg { height: 7px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--primary); border-radius: 4px; }
+
+    .filters {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 6px;
+    }
+    .pill {
+      border: 1px solid var(--border); background: var(--card); color: var(--sub);
+      padding: 6px 12px; border-radius: 20px; font-size: 13px; font-weight: 600;
+      white-space: nowrap; cursor: pointer;
+    }
+    .pill.active { background: var(--text); color: #fff; border-color: var(--text); }
+
+    .tx-list { display: flex; flex-direction: column; gap: 8px; }
+    .tx-item {
+      background: var(--card); border-radius: 14px; padding: 14px 16px;
+      display: flex; justify-content: space-between; align-items: center;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.02); cursor: pointer;
+    }
+    .tx-left { display: flex; flex-direction: column; gap: 4px; max-width: 65%; }
+    .tx-merchant { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tx-meta { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--sub); }
+    .badge {
+      padding: 2px 6px; border-radius: 6px; font-size: 11px; font-weight: 700;
+    }
+    .badge-kb { background: #fff5d6; color: var(--kb-text); }
+    .badge-ss { background: #e8edff; color: var(--ss); }
+    .badge-etc { background: #eef0f3; color: #4e5968; }
+    .tx-right { text-align: right; }
+    .tx-amount { font-weight: 700; font-size: 16px; }
+    .tx-amount.cancel { color: var(--primary); text-decoration: line-through; }
+    .tx-cat { font-size: 12px; color: var(--sub); margin-top: 2px; }
+
+    .fab {
+      position: fixed; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom));
+      width: 56px; height: 56px; border-radius: 28px; border: none;
+      background: var(--primary); color: #fff; font-size: 28px; font-weight: 500;
+      box-shadow: 0 4px 14px rgba(49, 130, 246, 0.4); cursor: pointer;
+    }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 50;
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card); width: 100%; max-width: 640px;
+      border-radius: 22px 22px 0 0; padding: 22px 20px calc(24px + env(safe-area-inset-bottom));
+      max-height: 90dvh; overflow-y: auto;
+    }
+    .modal h3 { margin: 0 0 16px; font-size: 18px; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; color: var(--sub); margin-bottom: 4px; font-weight: 600; }
+    .field input, .field select, .field textarea {
+      width: 100%; padding: 11px 12px; border: 1px solid var(--border);
+      border-radius: 10px; font-size: 16px; font-family: inherit; background: #fff;
+    }
+    .btn-row { display: flex; gap: 8px; margin-top: 16px; }
+    .btn {
+      flex: 1; padding: 13px; border: none; border-radius: 12px;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-sub { background: var(--bg); color: var(--text); }
+    .btn-danger { background: #ffebee; color: var(--danger); flex: 0.5; }
+    .empty { text-align: center; padding: 40px 16px; color: var(--sub); font-size: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="month-nav">
+      <button class="icon-btn" onclick="changeMonth(-1)">◀</button>
+      <span id="currentMonthLabel">2026년 11월</span>
+      <button class="icon-btn" onclick="changeMonth(1)">▶</button>
+    </div>
+    <div style="display:flex; gap:6px;">
+      <button class="icon-btn" onclick="fetchData()" title="새로고침">↻</button>
+      <button class="icon-btn" onclick="openSettings()">⚙️</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="summary-card">
+      <div class="summary-label">이번 달 총 지출</div>
+      <div class="summary-total" id="totalAmount">0원</div>
+      <div class="card-splits">
+        <div class="split-box">
+          <div class="split-name">국민카드</div>
+          <div class="split-val" id="kbAmount">0원</div>
+        </div>
+        <div class="split-box">
+          <div class="split-name">삼성카드</div>
+          <div class="split-val" id="ssAmount">0원</div>
+        </div>
+        <div class="split-box">
+          <div class="split-name">현금/기타</div>
+          <div class="split-val" id="etcAmount">0원</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cat-section">
+      <div class="cat-header" onclick="toggleCat()">
+        <span>카테고리별 지출</span>
+        <span id="catToggleIcon">▼</span>
+      </div>
+      <div class="cat-list" id="catList"></div>
+    </div>
+
+    <div class="filters">
+      <button class="pill active" onclick="setFilter('ALL', this)">전체</button>
+      <button class="pill" onclick="setFilter('국민카드', this)">국민카드</button>
+      <button class="pill" onclick="setFilter('삼성카드', this)">삼성카드</button>
+      <button class="pill" onclick="setFilter('현금/기타', this)">현금/기타</button>
+      <button class="pill" onclick="setFilter('취소', this)">취소내역</button>
+    </div>
+
+    <div class="tx-list" id="txList"></div>
+  </div>
+
+  <button class="fab" onclick="openTxModal()">+</button>
+
+  <!-- 내역 추가/수정 모달 -->
+  <div class="modal-backdrop" id="txModal">
+    <div class="modal">
+      <h3 id="txModalTitle">지출 추가</h3>
+      <input type="hidden" id="txId" />
+      <div class="field">
+        <label>일시</label>
+        <input type="text" id="txDate" placeholder="2026-11-26 21:00" />
+      </div>
+      <div class="field">
+        <label>결제수단</label>
+        <select id="txCard">
+          <option value="국민카드">국민카드</option>
+          <option value="삼성카드">삼성카드</option>
+          <option value="현금/기타">현금/기타</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>가맹점 / 내용</label>
+        <input type="text" id="txMerchant" placeholder="예: 스타벅스" />
+      </div>
+      <div class="field">
+        <label>금액 (원)</label>
+        <input type="number" id="txAmount" placeholder="15000" />
+      </div>
+      <div class="field">
+        <label>카테고리</label>
+        <select id="txCategory">
+          <option value="식비">식비</option>
+          <option value="카페/간식">카페/간식</option>
+          <option value="교통/차량">교통/차량</option>
+          <option value="쇼핑/마트">쇼핑/마트</option>
+          <option value="의료/건강">의료/건강</option>
+          <option value="문화/도서">문화/도서</option>
+          <option value="통신/공과금">통신/공과금</option>
+          <option value="기타">기타</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>상태</label>
+        <select id="txStatus">
+          <option value="승인">승인</option>
+          <option value="취소">취소</option>
+        </select>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-danger" id="btnDelete" onclick="deleteTx()" style="display:none;">삭제</button>
+        <button class="btn btn-sub" onclick="closeModal('txModal')">취소</button>
+        <button class="btn btn-primary" onclick="saveTx()">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 설정 및 문자 파싱 테스트 모달 -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <h3>연동 설정 및 문자 테스트</h3>
+      <div class="field">
+        <label>Apps Script 웹 앱 URL</label>
+        <input type="url" id="cfgUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <div class="field">
+        <label>보안 토큰 (SECRET_TOKEN)</label>
+        <input type="text" id="cfgToken" placeholder="change-this-secret-token" />
+      </div>
+      <div class="btn-row" style="margin-bottom: 20px;">
+        <button class="btn btn-sub" onclick="closeModal('settingsModal')">닫기</button>
+        <button class="btn btn-primary" onclick="saveSettings()">설정 저장</button>
+      </div>
+
+      <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
+      <div class="field">
+        <label>카드 문자 자동 파싱 테스트 (실제 문자 붙여넣기)</label>
+        <textarea id="testSmsInput" rows="4" placeholder="[Web발신]&#10;KB국민카드 1234승인&#10;15,000원 일시불&#10;11/26 14:30 스타벅스"></textarea>
+      </div>
+      <button class="btn btn-sub" style="width:100%;" onclick="testSmsParse()">문자 전송 및 시트 기록 테스트</button>
+    </div>
+  </div>
+
+  <script>
+    let allItems = JSON.parse(localStorage.getItem('ledger_cache') || '[]');
+    let currentYear = new Date().getFullYear();
+    let currentMonth = new Date().getMonth() + 1;
+    let currentFilter = 'ALL';
+    let catExpanded = true;
+
+    function getCfg() {
+      return {
+        url: localStorage.getItem('ledger_url') || '',
+        token: localStorage.getItem('ledger_token') || ''
+      };
+    }
+
+    function fmt(num) {
+      return Number(num).toLocaleString('ko-KR') + '원';
+    }
+
+    function changeMonth(delta) {
+      currentMonth += delta;
+      if (currentMonth > 12) { currentMonth = 1; currentYear++; }
+      if (currentMonth < 1) { currentMonth = 12; currentYear--; }
+      render();
+    }
+
+    function setFilter(f, el) {
+      currentFilter = f;
+      document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+      el.classList.add('active');
+      render();
+    }
+
+    function toggleCat() {
+      catExpanded = !catExpanded;
+      document.getElementById('catList').style.display = catExpanded ? 'flex' : 'none';
+      document.getElementById('catToggleIcon').textContent = catExpanded ? '▼' : '▶';
+    }
+
+    async function fetchData() {
+      const { url, token } = getCfg();
+      if (!url || !token) {
+        openSettings();
+        return;
+      }
+      try {
+        const res = await fetch(`${url}?token=${encodeURIComponent(token)}`);
+        const data = await res.json();
+        if (data.ok) {
+          allItems = data.items;
+          localStorage.setItem('ledger_cache', JSON.stringify(allItems));
+          render();
+        } else {
+          alert('조회 오류: ' + data.error);
+        }
+      } catch (e) {
+        alert('데이터를 불러오지 못했습니다. URL과 배포 권한을 확인하세요.');
+      }
+    }
+
+    function render() {
+      const ym = `${currentYear}-${String(currentMonth).padStart(2, '0')}`;
+      document.getElementById('currentMonthLabel').textContent = `${currentYear}년 ${currentMonth}월`;
+
+      const monthItems = allItems.filter(it => (it.date || '').startsWith(ym));
+
+      let total = 0, kb = 0, ss = 0, etc = 0;
+      const catMap = {};
+
+      monthItems.forEach(it => {
+        const amt = Number(it.amount) || 0;
+        total += amt;
+        if (it.card === '국민카드') kb += amt;
+        else if (it.card === '삼성카드') ss += amt;
+        else etc += amt;
+
+        if (amt > 0) {
+          catMap[it.category] = (catMap[it.category] || 0) + amt;
+        }
+      });
+
+      document.getElementById('totalAmount').textContent = fmt(total);
+      document.getElementById('kbAmount').textContent = fmt(kb);
+      document.getElementById('ssAmount').textContent = fmt(ss);
+      document.getElementById('etcAmount').textContent = fmt(etc);
+
+      // 카테고리 차트 렌더링
+      const catList = document.getElementById('catList');
+      const sortedCats = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
+      const posTotal = sortedCats.reduce((acc, cur) => acc + cur[1], 0) || 1;
+      catList.innerHTML = sortedCats.length ? sortedCats.map(([cat, val]) => {
+        const pct = Math.round((val / posTotal) * 100);
+        return `
+          <div class="cat-row">
+            <div class="cat-row-top">
+              <span>${cat} (${pct}%)</span>
+              <strong>${fmt(val)}</strong>
+            </div>
+            <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+          </div>`;
+      }).join('') : '<div style="font-size:13px; color:var(--sub);">지출 내역이 없습니다.</div>';
+
+      // 필터 적용 리스트
+      const filtered = monthItems.filter(it => {
+        if (currentFilter === 'ALL') return true;
+        if (currentFilter === '취소') return it.status === '취소';
+        return it.card === currentFilter;
+      });
+
+      const txList = document.getElementById('txList');
+      if (!filtered.length) {
+        txList.innerHTML = '<div class="empty">해당 조건의 내역이 없습니다.</div>';
+        return;
+      }
+
+      txList.innerHTML = filtered.map(it => {
+        const badgeCls = it.card === '국민카드' ? 'badge-kb' : (it.card === '삼성카드' ? 'badge-ss' : 'badge-etc');
+        const isCancel = it.status === '취소';
+        return `
+          <div class="tx-item" onclick='openTxModal(${JSON.stringify(it).replace(/'/g, "&#39;")})'>
+            <div class="tx-left">
+              <div class="tx-merchant">${it.merchant}</div>
+              <div class="tx-meta">
+                <span class="badge ${badgeCls}">${it.card}</span>
+                <span>${it.date.slice(5)}</span>
+              </div>
+            </div>
+            <div class="tx-right">
+              <div class="tx-amount ${isCancel ? 'cancel' : ''}">${fmt(it.amount)}</div>
+              <div class="tx-cat">${it.category}${isCancel ? ' · 취소' : ''}</div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function openTxModal(item = null) {
+      document.getElementById('txModal').classList.add('open');
+      if (item) {
+        document.getElementById('txModalTitle').textContent = '내역 수정';
+        document.getElementById('txId').value = item.id;
+        document.getElementById('txDate').value = item.date;
+        document.getElementById('txCard').value = item.card;
+        document.getElementById('txMerchant').value = item.merchant;
+        document.getElementById('txAmount').value = Math.abs(item.amount);
+        document.getElementById('txCategory').value = item.category;
+        document.getElementById('txStatus').value = item.status;
+        document.getElementById('btnDelete').style.display = 'block';
+      } else {
+        const now = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        const nowStr = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        document.getElementById('txModalTitle').textContent = '지출 추가';
+        document.getElementById('txId').value = '';
+        document.getElementById('txDate').value = nowStr;
+        document.getElementById('txCard').value = '국민카드';
+        document.getElementById('txMerchant').value = '';
+        document.getElementById('txAmount').value = '';
+        document.getElementById('txCategory').value = '식비';
+        document.getElementById('txStatus').value = '승인';
+        document.getElementById('btnDelete').style.display = 'none';
+      }
+    }
+
+    async function postApi(payload) {
+      const { url, token } = getCfg();
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ ...payload, token })
+      });
+      return await res.json();
+    }
+
+    async function saveTx() {
+      const id = document.getElementById('txId').value;
+      const payload = {
+        action: id ? 'update' : 'add',
+        id,
+        date: document.getElementById('txDate').value.trim(),
+        card: document.getElementById('txCard').value,
+        merchant: document.getElementById('txMerchant').value.trim() || '기타 지출',
+        amount: Number(document.getElementById('txAmount').value),
+        category: document.getElementById('txCategory').value,
+        status: document.getElementById('txStatus').value
+      };
+      if (!payload.amount) return alert('금액을 입력하세요.');
+      const res = await postApi(payload);
+      if (res.ok) {
+        closeModal('txModal');
+        fetchData();
+      } else {
+        alert('저장 실패: ' + res.error);
+      }
+    }
+
+    async function deleteTx() {
+      const id = document.getElementById('txId').value;
+      if (!id || !confirm('이 내역을 삭제할까요?')) return;
+      const res = await postApi({ action: 'delete', id });
+      if (res.ok) {
+        closeModal('txModal');
+        fetchData();
+      }
+    }
+
+    function openSettings() {
+      const { url, token } = getCfg();
+      document.getElementById('cfgUrl').value = url;
+      document.getElementById('cfgToken').value = token;
+      document.getElementById('settingsModal').classList.add('open');
+    }
+
+    function saveSettings() {
+      localStorage.setItem('ledger_url', document.getElementById('cfgUrl').value.trim());
+      localStorage.setItem('ledger_token', document.getElementById('cfgToken').value.trim());
+      closeModal('settingsModal');
+      fetchData();
+    }
+
+    async function testSmsParse() {
+      const rawSms = document.getElementById('testSmsInput').value.trim();
+      if (!rawSms) return alert('테스트할 카드 문자를 입력하세요.');
+      const res = await postApi({ action: 'sms', rawSms });
+      if (res.ok) {
+        alert(`파싱 성공!\n카드: ${res.item.card}\n가맹점: ${res.item.merchant}\n금액: ${fmt(res.item.amount)}\n분류: ${res.item.category}`);
+        closeModal('settingsModal');
+        fetchData();
+      } else {
+        alert('파싱 실패: ' + res.error);
+      }
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    render();
+    if (getCfg().url) fetchData();
+  </script>
+</body>
+</html>
