@@ -12,66 +12,237 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" type="image/png" href="icon.png">
 <style>
-  html, body { margin: 0; height: 100%; background: #f3f5f8; color: #18202b;
-    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
-  @media (prefers-color-scheme: dark) { html, body { background: #12161c; color: #eef1f5; } }
-  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0;
-    padding-top: env(safe-area-inset-top); box-sizing: border-box; }
-  form { max-width: 340px; margin: 0 auto; padding: 22vh 24px 0; }
-  h1 { font-size: 22px; margin: 0 0 6px; }
-  p { margin: 0 0 18px; color: #68727f; font-size: 14px; }
-  input, button { width: 100%; font: inherit; padding: 13px 14px; border-radius: 12px; box-sizing: border-box; }
-  input { border: 1px solid #c9d0d9; background: #fff; color: #18202b; margin-bottom: 10px; }
-  button { border: 0; background: #18202b; color: #fff; font-weight: 650; }
-  .warn { color: #e0353b; }
+  :root { --paper: #f3f5f8; --surface: #fff; --ink: #18202b; --sub: #68727f; --faint: #9aa3ae; --line: #e4e8ee;
+    --spend: #e0353b; --earn: #2563d9; --soft: #eef1f5; --wait: #b7791f; }
+  @media (prefers-color-scheme: dark) {
+    :root { --paper: #12161c; --surface: #1b2129; --ink: #eef1f5; --sub: #9ba5b1; --faint: #6d7783; --line: #2a323c;
+      --spend: #ff6b6f; --earn: #6ea0ff; --soft: #252d37; --wait: #e2b417; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink);
+    font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  button, input, select { font: inherit; color: inherit; }
+  .num { font-variant-numeric: tabular-nums; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; padding-top: env(safe-area-inset-top); }
+
+  #gate { max-width: 340px; margin: 0 auto; padding: 22vh 24px 0; }
+  #gate h1 { font-size: 22px; margin: 0 0 6px; }
+  #gate p { margin: 0 0 18px; color: var(--sub); font-size: 14px; }
+  #gate p.warn { color: var(--spend); }
+  .in { width: 100%; font-size: 16px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+  .btn { width: 100%; padding: 13px; border: 0; border-radius: 12px; background: var(--ink); color: var(--surface); font-weight: 650; }
+  #gate .in { margin-bottom: 10px; }
+
+  /* 오프라인 화면 */
+  #off { max-width: 560px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top)) 16px 110px; }
+  .notice { background: var(--soft); border-radius: 12px; padding: 10px 12px; font-size: 13px; color: var(--sub); }
+  .notice b { color: var(--ink); }
+  .head { display: flex; align-items: center; justify-content: space-between; padding: 14px 2px 4px; }
+  .head select { font-size: 17px; font-weight: 700; border: 0; background: transparent; padding: 4px 0; }
+  .big { font-size: 32px; font-weight: 750; line-height: 1.15; padding: 0 2px; }
+  .big small { font-size: 17px; font-weight: 600; margin-left: 2px; }
+  .lab { font-size: 13px; color: var(--sub); padding: 0 2px; }
+  .sub { font-size: 13px; color: var(--sub); padding: 4px 2px 14px; }
+  .sub b { color: var(--earn); font-weight: 650; }
+  .list { background: var(--surface); border-radius: 16px; overflow: hidden; }
+  .dayhead { padding: 12px 16px 4px; font-size: 13px; color: var(--sub); border-top: 8px solid var(--paper); }
+  .dayhead:first-child { border-top: 0; }
+  .row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 9px 16px; }
+  .row .who { font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .meta { font-size: 12px; color: var(--sub); }
+  .row .meta .wait { color: var(--wait); font-weight: 600; }
+  .row .amt { font-weight: 650; white-space: nowrap; }
+  .earn { color: var(--earn); }
+  .empty { padding: 32px 16px; text-align: center; color: var(--sub); }
+  .fab { position: fixed; right: 18px; bottom: calc(22px + env(safe-area-inset-bottom)); height: 54px; padding: 0 22px; border-radius: 27px; border: 0;
+    background: var(--ink); color: var(--surface); font-size: 16px; font-weight: 650; box-shadow: 0 8px 22px rgba(10, 20, 35, .28); }
+
+  dialog { border: 0; padding: 20px 18px calc(18px + env(safe-area-inset-bottom)); width: 100%; max-width: 520px; margin: auto auto 0;
+    border-radius: 22px 22px 0 0; background: var(--surface); color: var(--ink); }
+  dialog::backdrop { background: rgba(10, 16, 24, .5); }
+  dialog h3 { margin: 0 0 12px; font-size: 18px; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .seg button { padding: 10px; border-radius: 12px; border: 1.5px solid var(--line); background: transparent; font-weight: 600; color: var(--sub); }
+  .seg button.on { border-color: var(--ink); color: var(--ink); }
+  label.f { display: block; font-size: 12px; color: var(--sub); margin: 12px 0 4px; }
+  .acts { display: flex; gap: 8px; margin-top: 18px; }
+  .acts button { flex: 1; padding: 13px; border: 0; border-radius: 12px; background: var(--soft); font-weight: 600; }
+  .acts .btn { flex: 2; background: var(--ink); color: var(--surface); }
+  .err { color: var(--spend); font-size: 13px; min-height: 1.2em; margin-top: 8px; }
 </style>
 </head>
 <body>
 <form id="gate" hidden>
   <h1>가계부</h1>
   <p id="msg">접속 키를 한 번만 입력하면 이 기기에 저장됩니다.</p>
-  <input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="접속 키 (TOKEN)" aria-label="접속 키">
-  <button type="submit">가계부 열기</button>
+  <input class="in" id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="접속 키 (TOKEN)" aria-label="접속 키">
+  <button class="btn" type="submit">가계부 열기</button>
 </form>
+
 <iframe id="app" title="가계부" hidden></iframe>
+
+<main id="off" hidden>
+  <div class="notice" id="notice"></div>
+  <div class="head"><select id="month" aria-label="달 선택"></select></div>
+  <div class="lab">지출</div>
+  <div class="big num" id="oOut">0<small>원</small></div>
+  <div class="sub">수입 <b class="num" id="oIn">0</b></div>
+  <div class="list" id="oList"></div>
+  <button class="fab" id="oAdd">+ 적어 두기</button>
+</main>
+
+<dialog id="dlg">
+  <h3>오프라인으로 적어 두기</h3>
+  <div class="seg" id="kind"><button type="button" data-k="지출" class="on">지출</button><button type="button" data-k="수입">수입</button></div>
+  <label class="f" for="fAmount">금액 (원)</label><input class="in num" id="fAmount" type="number" inputmode="numeric" placeholder="0">
+  <label class="f" for="fMerchant">사용처 또는 내용</label><input class="in" id="fMerchant" type="text" maxlength="60">
+  <label class="f" for="fCat">분류</label><select class="in" id="fCat"></select>
+  <label class="f" for="fDate">일시</label><input class="in" id="fDate" type="datetime-local">
+  <label class="f" for="fMemo">메모</label><input class="in" id="fMemo" type="text" maxlength="200">
+  <div class="err" id="err" role="alert"></div>
+  <div class="acts"><button type="button" id="fCancel">닫기</button><button type="button" class="btn" id="fSave">적어 두기</button></div>
+</dialog>
 
 <script>
   // ▼ Apps Script 배포 주소(/exec 로 끝나는 것)로 바꾸세요. 접속 키(TOKEN)는 여기에 적지 마세요.
-  const GAS_URL = 'https://script.google.com/macros/s/AKfycbzDMDzg2iRjfO2KLaIFtSoxoR7cRSFesW-kna3QA0piZ3nNIlHvFug_WYRw4D6fmvNvtw/exec';
+  const GAS_URL = 'https://script.google.com/macros/s/여기에_배포_ID/exec';
 
-  const KEY = 'gagyebu.key';
-  const store = {
-    get() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } },
-    set(v) { try { localStorage.setItem(KEY, v); } catch (e) {} },
-    clear() { try { localStorage.removeItem(KEY); } catch (e) {} },
+  const K = { key: 'gagyebu.key', snap: 'gagyebu.snap', queue: 'gagyebu.queue' };
+  const ls = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+    del(k) { try { localStorage.removeItem(k); } catch (e) {} },
   };
-  const gate = document.getElementById('gate'), app = document.getElementById('app');
+  const $ = id => document.getElementById(id);
+  const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+  const won = n => (n < 0 ? '-' : '') + Math.abs(Math.round(n)).toLocaleString('ko-KR');
+  const pad = n => String(n).padStart(2, '0');
+  const ymOf = ts => { const d = new Date(ts); return d.getFullYear() + '-' + pad(d.getMonth() + 1); };
+  const token = () => { const v = ls.get(K.key, ''); return typeof v === 'string' ? v : ''; };
+  let online = navigator.onLine !== false, viewYm = null, kind = '지출';
 
-  function open(k) { gate.hidden = true; app.hidden = false; app.src = GAS_URL + '?k=' + encodeURIComponent(k); }
+  function show(which) { ['gate', 'app', 'off'].forEach(id => $(id).hidden = id !== which); }
+
+  /* ── 온라인: 대기 중인 내역을 먼저 보내고 가계부를 연다 ── */
+  async function flush() {
+    let q = ls.get(K.queue, []);
+    for (const item of q.slice()) {
+      try {
+        const res = await fetch(GAS_URL, { method: 'POST', body: JSON.stringify(Object.assign({ token: token(), type: 'manual' }, item)) });
+        const out = await res.json();
+        if (!out.ok) break;                       // 서버가 거절하면 남겨 두고 중단
+        q = q.filter(x => x.cid !== item.cid); ls.set(K.queue, q);
+      } catch (e) { break; }                      // 아직 연결이 안 되면 다음 기회에
+    }
+    return q.length;
+  }
+  async function openApp() {
+    show('app');
+    if (token() && ls.get(K.queue, []).length) await flush();
+    $('app').src = GAS_URL + '?k=' + encodeURIComponent(token());
+  }
   function ask(text, warn) {
-    app.hidden = true; app.removeAttribute('src'); gate.hidden = false;
-    if (text) { const m = document.getElementById('msg'); m.textContent = text; m.className = warn ? 'warn' : ''; }
+    $('app').removeAttribute('src'); show('gate');
+    if (text) { $('msg').textContent = text; $('msg').className = warn ? 'warn' : ''; }
   }
 
-  gate.addEventListener('submit', e => {
-    e.preventDefault();
-    const k = document.getElementById('key').value.trim();
-    if (k) { store.set(k); open(k); }
-  });
+  /* ── 오프라인: 마지막으로 받아 둔 내역 보기 + 적어 두기 ── */
+  function showOffline() {
+    const snap = ls.get(K.snap, { months: {} });
+    const q = ls.get(K.queue, []);
+    const yms = Array.from(new Set(Object.keys(snap.months).concat(q.map(x => ymOf(x.ts)), [ymOf(Date.now())]))).sort().reverse();
+    if (!viewYm || !yms.includes(viewYm)) viewYm = yms[0];
+    $('month').replaceChildren(...yms.map(y => { const o = el('option', null, y.replace('-', '년 ') + '월'); o.value = y; return o; }));
+    $('month').value = viewYm;
 
-  // 키가 틀리면 가계부 쪽에서 알려 줍니다 → 다시 입력받기
+    const m = snap.months[viewYm];
+    const at = m ? new Date(m.at) : null;
+    $('notice').replaceChildren(el('b', null, '오프라인입니다. '), document.createTextNode(
+      (at ? (at.getMonth() + 1) + '월 ' + at.getDate() + '일 ' + pad(at.getHours()) + ':' + pad(at.getMinutes()) + '에 받아 둔 내역입니다. '
+          : '이 달은 받아 둔 내역이 없습니다. ') +
+      (q.length ? '적어 둔 ' + q.length + '건은 연결되면 자동으로 저장됩니다.' : '새 내역은 적어 두면 연결될 때 저장됩니다.')));
+
+    const items = (m ? m.items : []).concat(q.filter(x => ymOf(x.ts) === viewYm).map(x => Object.assign({ pending: true, method: '현금' }, x)))
+      .sort((a, b) => b.ts - a.ts);
+    const out = items.filter(i => i.kind === '지출').reduce((s, i) => s + Number(i.amount), 0);
+    const inc = items.filter(i => i.kind === '수입').reduce((s, i) => s + Number(i.amount), 0);
+    $('oOut').replaceChildren(document.createTextNode(won(out)), el('small', null, '원'));
+    $('oIn').textContent = won(inc);
+
+    const nodes = []; let last = null;
+    items.forEach(i => {
+      const d = new Date(i.ts), day = d.getDate();
+      if (day !== last) { nodes.push(el('div', 'dayhead', day + '일 ' + '일월화수목금토'[d.getDay()] + '요일')); last = day; }
+      const r = el('div', 'row'), l = el('div'); l.style.minWidth = 0;
+      l.append(el('div', 'who', i.merchant || (i.kind === '수입' ? '수입' : '사용처 미상')));
+      const meta = el('div', 'meta');
+      if (i.pending) meta.append(el('span', 'wait', '저장 대기 '));
+      meta.append(document.createTextNode([i.category, i.method].filter(Boolean).join(', ')));
+      l.append(meta);
+      r.append(l, el('div', 'amt num' + (i.kind === '수입' ? ' earn' : ''), (i.kind === '수입' ? '+' : '') + won(Number(i.amount))));
+      nodes.push(r);
+    });
+    if (!nodes.length) nodes.push(el('div', 'empty', '보여 줄 내역이 없습니다. 연결된 상태에서 이 달을 한 번 열어 두면 오프라인에서도 볼 수 있습니다.'));
+    $('oList').replaceChildren(...nodes);
+    show('off');
+  }
+
+  function setKind(k) {
+    kind = k;
+    document.querySelectorAll('#kind button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+    const snap = ls.get(K.snap, {});
+    const cats = k === '수입' ? (snap.incomeCats || ['급여', '부수입', '기타수입']) : (snap.expenseCats || ['미분류']);
+    $('fCat').replaceChildren(...cats.map(c => { const o = el('option', null, c); o.value = c; return o; }));
+  }
+  $('oAdd').onclick = () => {
+    $('fAmount').value = ''; $('fMerchant').value = ''; $('fMemo').value = ''; $('err').textContent = '';
+    const n = Date.now(); $('fDate').value = new Date(n - new Date(n).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    setKind('지출'); $('dlg').showModal();
+  };
+  $('fSave').onclick = () => {
+    const amount = Math.round(Number($('fAmount').value));
+    if (!amount || amount <= 0) { $('err').textContent = '금액을 입력하세요.'; return; }
+    const q = ls.get(K.queue, []);
+    q.push({ cid: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), kind: kind, amount: amount,
+      merchant: $('fMerchant').value.trim(), category: $('fCat').value, ts: new Date($('fDate').value).getTime() || Date.now(), memo: $('fMemo').value.trim() });
+    ls.set(K.queue, q); viewYm = ymOf(q[q.length - 1].ts);
+    $('dlg').close(); showOffline();
+  };
+  $('fCancel').onclick = () => $('dlg').close();
+  document.querySelectorAll('#kind button').forEach(b => b.onclick = () => setKind(b.dataset.k));
+  $('month').onchange = e => { viewYm = e.target.value; showOffline(); };
+
+  /* ── 공통 ── */
+  $('gate').addEventListener('submit', e => {
+    e.preventDefault();
+    const k = $('key').value.trim();
+    if (k) { ls.set(K.key, k); start(); }
+  });
   window.addEventListener('message', e => {
     let host = ''; try { host = new URL(e.origin).hostname; } catch (err) {}
-    if (e.data === 'gagyebu:denied' && /(^|\.)googleusercontent\.com$|(^|\.)google\.com$/.test(host)) {
-      store.clear(); ask('접속 키가 맞지 않습니다. 다시 입력해 주세요.', true);
+    if (!/(^|\.)googleusercontent\.com$|(^|\.)google\.com$/.test(host)) return;
+    if (e.data === 'gagyebu:denied') { ls.del(K.key); ask('접속 키가 맞지 않습니다. 다시 입력해 주세요.', true); }
+    else if (e.data && e.data.type === 'gagyebu:snapshot' && /^\d{4}-\d{2}$/.test(e.data.ym)) {   // 오프라인용 사본 보관 (최근 3개월)
+      const snap = ls.get(K.snap, { months: {} });
+      snap.months[e.data.ym] = { items: e.data.items || [], at: Date.now() };
+      Object.keys(snap.months).sort().reverse().slice(3).forEach(y => delete snap.months[y]);
+      snap.expenseCats = e.data.expenseCats; snap.incomeCats = e.data.incomeCats;
+      ls.set(K.snap, snap);
     }
   });
+  window.addEventListener('offline', () => { online = false; if (token()) showOffline(); });
+  window.addEventListener('online', () => { online = true; start(); });
+
+  function start() {
+    if (GAS_URL.includes('여기에_배포_ID')) return ask('index.html 의 GAS_URL 을 배포 주소로 바꿔야 합니다.', true);
+    if (!token()) return ask();
+    if (online) openApp(); else showOffline();
+  }
 
   const fromUrl = new URLSearchParams(location.search).get('k');
-  if (fromUrl) { store.set(fromUrl); history.replaceState(null, '', location.pathname); }
-  const saved = fromUrl || store.get();
-  if (GAS_URL.includes('여기에_배포_ID')) ask('index.html 의 GAS_URL 을 배포 주소로 바꿔야 합니다.', true);
-  else if (saved) open(saved); else ask();
+  if (fromUrl) { ls.set(K.key, fromUrl); history.replaceState(null, '', location.pathname); }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+  start();
 </script>
 </body>
 </html>
