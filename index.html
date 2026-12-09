@@ -25,6 +25,7 @@
   .num { font-variant-numeric: tabular-nums; }
   iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; padding-top: env(safe-area-inset-top); }
 
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; color: var(--sub); font-size: 15px; }
   #gate { max-width: 340px; margin: 0 auto; padding: 22vh 24px 0; }
   #gate h1 { font-size: 22px; margin: 0 0 6px; }
   #gate p { margin: 0 0 18px; color: var(--sub); font-size: 14px; }
@@ -79,6 +80,7 @@
   <button class="btn" type="submit">가계부 열기</button>
 </form>
 
+<div id="loading" hidden>가계부를 불러오는 중…</div>
 <iframe id="app" title="가계부" hidden></iframe>
 
 <main id="off" hidden>
@@ -121,7 +123,8 @@
   const token = () => { const v = ls.get(K.key, ''); return typeof v === 'string' ? v : ''; };
   let online = navigator.onLine !== false, viewYm = null, kind = '지출';
 
-  function show(which) { ['gate', 'app', 'off'].forEach(id => $(id).hidden = id !== which); }
+  function show(which) { ['gate', 'app', 'off'].forEach(id => $(id).hidden = id !== which); $('loading').hidden = which !== 'app'; }
+  $('app').addEventListener('load', () => { $('loading').hidden = true; });
 
   /* ── 온라인: 대기 중인 내역을 먼저 보내고 가계부를 연다 ── */
   async function flush() {
